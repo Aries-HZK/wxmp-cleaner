@@ -1,0 +1,10 @@
+# Runtime outputs, ledgers, screenshots, and temp files
+runs/
+*.png
+*.jpg
+*.jsonl
+*.csv
+*.log
+_tmp_*
+.DS_Store
+Thumbs.db
