@@ -14,9 +14,9 @@
 
 `wxmp-cleaner` combines native Windows Win32 UI Automation with Windows built-in WinRT Simplified Chinese OCR (`zh-Hans-CN`). It follows the exact human UI path inside WeChat (`Contacts → Official Accounts / Service Accounts → View History`), reads **real historical article publish dates**, and automatically cleans up:
 
-- **Banned / Frozen / Cancelled / Disabled accounts** (e.g., `该公众号暂不支持完整内容查看`, `已被停止使用`, `该账号已冻结`, `该账号已注销`, `已系统注销`, `已自主注销`);
+- **Banned / Frozen / Cancelled / Disabled accounts** (accounts showing official WeChat notices for restricted content, disabled, frozen, user-cancelled, or system-cancelled status);
 - **Inactive accounts past your chosen threshold** (interactive prompt or CLI `-Years <N>` supporting decimals like `0.5 / 1 / 1.5 / 2 / 3`, or an exact `-CutoffDate YYYY-MM-DD`);
-- **Empty-history accounts** (`已无更多消息` with zero articles — optional, with built-in protection for critical banking, government, hospital, telecom, and utility service accounts).
+- **Empty-history accounts** (accounts displaying "No more messages" with zero published articles — optional, with built-in protection for critical banking, government, hospital, telecom, and utility service accounts).
 
 **Safety by design**: No memory scanning, no local database decryption, no DLL injection, no network interception, no Admin privilege required, and no Python / Node / Rust installation needed.
 
@@ -44,18 +44,18 @@ wxmp-cleaner/
 2. **Dynamic System Date & Selectable Inactivity Threshold**:
    - Automatically anchors to the current system date;
    - Choose interactively on launch or pass `-Years <N>` (supports decimals like `0.5`, `1.5`) or `-CutoffDate YYYY-MM-DD`;
-   - Parses all WeChat Chinese date formats: `今天`, `昨天`, `前天`, `刚刚`, `X小时前`, `X天前`, `星期一~日`, current-year `M月D日`, and full `YYYY年M月D日`.
+   - Parses all WeChat relative and absolute date formats: Today, Yesterday, Day before yesterday, Just now, N hours ago, N days ago, Weekdays (Mon–Sun), current-year Month/Day, and full Year/Month/Day.
 3. **Triple-Lock Anti-False-Positive Engine**:
    - **Lock 1 (Contrast-Stretched Date-Strip OCR)**: Crops the faint light-gray date column, upscales 2×/3× via high-quality bicubic interpolation FIRST, and applies smooth linear contrast stretching `[155..234] → [0..255]` before OCR — preserving thin strokes on both 1080p and 4K displays;
-   - **Lock 2 (Topmost-Card Coordinate Invariant)**: If the earliest detected date sits below the first article's `阅读` (read count) line (with no pinned/sticker header above), Lock 2 blocks unfollowing and routes the account to manual review (`REVIEW_MISSED_TOP_DATE`);
+   - **Lock 2 (Topmost-Card Coordinate Invariant)**: If the earliest detected date sits below the first article's read-count line (with no pinned/sticker header above), Lock 2 blocks unfollowing and routes the account to manual review (`REVIEW_MISSED_TOP_DATE`);
    - **Lock 3 (Scrolled-Viewport Guard)**: When scrolling past tall pinned/sticker headers, scrolled viewports may only trigger `KEEP`, never `UNFOLLOW_OLD`.
 4. **5-Minute Blank/Rate-Limit Retry + Empty Double-Check**:
    - On blank/unloaded history pages or WeChat rate-limit prompts, retries immediately once; if still blank, never unfollows — waits **5 minutes (300s, configurable)** and re-verifies the **same account** before advancing;
-   - Before unfollowing an empty-history (`已无更多消息`) account, waits an extra 2 seconds and reopens the history window to double-check.
+   - Before unfollowing an empty-history ("No more messages") account, waits an extra 2 seconds and reopens the history window to double-check.
 5. **Automatic End-of-List Stop (Zero Clicks on Regular Friends)**:
-   - Checks profile cards for regular friend cues (`发消息`, `音视频通话`, `语音聊天`, `视频聊天`, `朋友权限`, `朋友圈`) **before** attempting any button click; upon 2 consecutive non-OA/friend cards or repeated bottom-most account, exits cleanly with `COMPLETED_END_OF_OA_LIST`.
+   - Checks profile cards for regular friend cues (Send Message, Audio/Video Call, Moments, Friend Permissions, Bio, etc.) **before** attempting any button click; upon 2 consecutive non-OA/friend cards or repeated bottom-most account, exits cleanly with `COMPLETED_END_OF_OA_LIST`.
 6. **Verified Unfollow, Audit Trail & Resume**:
-   - Verifies the `不再关注` confirmation modal, clicks the red confirm button, confirms the button turns back to green `关注`, and saves before/after evidence screenshots;
+   - Verifies the "Unfollow" confirmation modal, clicks the red confirm button, confirms the button turns back to the green "Follow" state, and saves before/after evidence screenshots;
    - Appends every decision live to `ledger.jsonl` and `status.json`, supporting safe `Ctrl+C` interruption and `-Resume`.
 
 ---
@@ -99,8 +99,8 @@ flowchart TD
   ```
 
 #### Step 2: Position WeChat at the Starting Account
-1. Open WeChat → click **Contacts (`通讯录`)** on the left sidebar;
-2. Expand **Official Accounts / Service Accounts (`公众号、服务号`)**;
+1. Open WeChat → click **Contacts** on the left sidebar;
+2. Expand **Official Accounts / Service Accounts**;
 3. Click the **first account** so it shows the green highlight row and its profile card on the right.
 
 #### Step 3: Probe Environment & Layout (Read-Only)
@@ -108,9 +108,9 @@ flowchart TD
 .\wxmp-cleaner.cmd probe
 ```
 Confirm all three checks report green `OK`:
-- `WinRT 中文 OCR : OK (zh-Hans-CN)`
-- `微信主窗口     : OK (HWND=..., Resolution, DPI=...)`
-- `当前绿条选中项 : 检测到 Y=... (RowHeight=...px)`
+- **WinRT Chinese OCR**: `OK (zh-Hans-CN)`
+- **WeChat Main Window**: `OK (HWND=..., Resolution, DPI=...)`
+- **Active Green Row**: `Detected (Y=..., RowHeight=...px)`
 
 #### Step 4: Read-Only Pilot Scan (Recommended First — Zero Unfollows)
 ```powershell
